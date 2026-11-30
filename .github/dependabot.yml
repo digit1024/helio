@@ -1,0 +1,23 @@
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/server"
+    schedule: { interval: "weekly" }
+    open-pull-requests-limit: 10
+    labels: ["dependencies", "python"]
+
+  - package-ecosystem: "pub"
+    directory: "/app"
+    schedule: { interval: "weekly" }
+    open-pull-requests-limit: 10
+    labels: ["dependencies", "flutter"]
+
+  - package-ecosystem: "docker"
+    directory: "/server"
+    schedule: { interval: "weekly" }
+    labels: ["dependencies", "docker"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule: { interval: "weekly" }
+    labels: ["dependencies", "ci"]
