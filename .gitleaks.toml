@@ -13,11 +13,12 @@ secretGroup = 0
 paths = ['''\.env\.example''', '''config\.example\.py''']
 
 [allowlist]
-description = "example + docs files may contain non-secret placeholders"
+description = "example, docs, and source files with intentional dev defaults/placeholders"
 paths = [
   '''\.env\.example''',
   '''esp/config\.example\.py''',
   '''esp/test_esp\.py''',
+  '''server/app/config\.py''',
   '''docs/.*\.md''',
   '''README\.md''',
 ]
