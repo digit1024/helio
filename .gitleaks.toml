@@ -1,0 +1,23 @@
+title = "Helio gitleaks config"
+# Extend the default ruleset; allowlist example/placeholder files so CI doesn't
+# trip on non-secret sample values.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-placeholder"
+description = "placeholder tokens in example files"
+regex = '''(?i)(change-me|same-value-as|your-|<your|dev-insecure)'''
+secretGroup = 0
+[[rules.allowlists]]
+paths = ['''\.env\.example''', '''config\.example\.py''']
+
+[allowlist]
+description = "example + docs files may contain non-secret placeholders"
+paths = [
+  '''\.env\.example''',
+  '''esp/config\.example\.py''',
+  '''esp/test_esp\.py''',
+  '''docs/.*\.md''',
+  '''README\.md''',
+]

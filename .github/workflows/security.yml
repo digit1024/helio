@@ -1,0 +1,24 @@
+name: Security
+on:
+  push:
+  pull_request:
+  schedule: [{ cron: "17 3 * * *" }]
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.22" }
+      - run: go install github.com/gitleaks/gitleaks/v8@latest
+      - run: gitleaks detect --config .gitleaks.toml --redact --exit-code 1
+
+  deps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pip-audit
+      - run: pip-audit -r server/requirements.txt

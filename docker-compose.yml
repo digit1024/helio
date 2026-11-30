@@ -1,0 +1,21 @@
+# Helio / zeveresp — server stack.
+# External exposure: existing Cloudflare tunnel serves helio.example.com -> localhost:8081
+# (already configured, unchanged). Set SERVER_PORT to match the port your tunnel points at.
+name: zeveresp
+services:
+  server:
+    build: ./server
+    image: zeveresp-server
+    container_name: helio-server
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "${SERVER_PORT:-8000}:8000"
+    volumes:
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s

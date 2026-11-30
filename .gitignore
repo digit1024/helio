@@ -1,0 +1,53 @@
+# secrets / env  (never commit)
+.env
+.env.*
+!.env.example
+esp/config.py
+esp/wificreds.py
+esp/secrets.py
+android/key.properties
+**/key.properties
+*.keystore
+*.jks
+
+# data / databases
+data/*
+!data/.gitkeep
+server/data/
+*.db
+*.sqlite3
+
+# generated build output
+server/static/
+app/build/
+app/web/.dart_tool/
+esp/__pycache__/
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# flutter / dart
+app/.dart_tool/
+app/.flutter-plugins*
+app/.flutter-plugins-dependencies
+app/android/.gradle/
+app/ios/Pods/
+app/**/gen/
+
+# tooling / reports
+gitleaks-report.json
+*.log
+
+# editors / os
+.vscode/
+.idea/
+*.swp
+.DS_Store
