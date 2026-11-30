@@ -1,5 +1,9 @@
 # Helio
 
+[![CI](https://github.com/digit1024/helio/actions/workflows/ci.yml/badge.svg)](https://github.com/digit1024/helio/actions/workflows/ci.yml)
+[![Security](https://github.com/digit1024/helio/actions/workflows/security.yml/badge.svg)](https://github.com/digit1024/helio/actions/workflows/security.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Self‑hosted solar monitoring for a **Zeversolar Evershine** inverter. A tiny
 **ESP8266** reads live production directly from the inverter's Wi‑Fi logger
 (no cloud required), and a **FastAPI** server stores it and serves a **Flutter**
