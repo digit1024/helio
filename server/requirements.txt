@@ -4,4 +4,4 @@ pydantic>=2.11
 pydantic-settings>=2.7
 PyJWT>=2.10
 pytest>=9.0
-httpx>=0.28
+httpx>=0.29.0
