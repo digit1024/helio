@@ -78,7 +78,7 @@ ThemeData helioTheme({required Brightness brightness}) {
     colorScheme: scheme,
     scaffoldBackgroundColor: isLight ? HelioColors.bg : const Color(0xFF0E1116),
   );
-  final textTheme = GoogleFonts.interTextTheme(base.textTheme).apply(
+  final textTheme = base.textTheme.apply(
     bodyColor: isLight ? HelioColors.text : Colors.white,
     displayColor: isLight ? HelioColors.text : Colors.white,
   );

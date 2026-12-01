@@ -9,13 +9,35 @@ import '../config.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-final serverBaseProvider = StateProvider<String>(
-  (ref) => AppConfig.defaultServer,
-);
-final tokenProvider = StateProvider<String?>((ref) => null);
-final themeModeProvider = StateProvider<ThemeMode?>(
-  (ref) => null,
-); // null => system
+// Riverpod 3: StateProvider was removed; use Notifier-based providers.
+class ServerBase extends Notifier<String> {
+  ServerBase([this._initial]);
+  final String? _initial;
+  @override
+  String build() => _initial ?? AppConfig.defaultServer;
+  void set(String value) => state = value;
+}
+
+class AuthToken extends Notifier<String?> {
+  AuthToken([this._initial]);
+  final String? _initial;
+  @override
+  String? build() => _initial;
+  void set(String? value) => state = value;
+}
+
+class AppTheme extends Notifier<ThemeMode?> {
+  AppTheme([this._initial]);
+  final ThemeMode? _initial;
+  @override
+  ThemeMode? build() => _initial;
+  void set(ThemeMode? value) => state = value;
+}
+
+final serverBaseProvider = NotifierProvider<ServerBase, String>(ServerBase.new);
+final tokenProvider = NotifierProvider<AuthToken, String?>(AuthToken.new);
+// null => follow system
+final themeModeProvider = NotifierProvider<AppTheme, ThemeMode?>(AppTheme.new);
 
 final dioProvider = Provider<Dio>((ref) {
   return buildDio(ref.watch(serverBaseProvider), ref.watch(tokenProvider));

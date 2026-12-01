@@ -33,7 +33,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _saveAndTest() async {
     final url = _server.text.trim();
     if (url.isEmpty) return;
-    ref.read(serverBaseProvider.notifier).state = url;
+    ref.read(serverBaseProvider.notifier).set(url);
     await SessionStore.saveServer(url);
     setState(() => _test = null);
     try {
@@ -51,7 +51,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _logout() async {
     await SessionStore.saveToken(null);
     if (!mounted) return;
-    ref.read(tokenProvider.notifier).state = null;
+    ref.read(tokenProvider.notifier).set(null);
     context.go('/login');
   }
 
@@ -128,7 +128,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     showSelectedIcon: false,
                     onSelectionChanged: (s) {
                       final m = s.first;
-                      ref.read(themeModeProvider.notifier).state = m;
+                      ref.read(themeModeProvider.notifier).set(m);
                       SessionStore.saveTheme(m);
                     },
                   ),

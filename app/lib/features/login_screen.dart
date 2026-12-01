@@ -31,7 +31,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final token = await repo.login(_user.text.trim(), _pass.text);
       await SessionStore.saveToken(token);
       if (!mounted) return;
-      ref.read(tokenProvider.notifier).state = token;
+      ref.read(tokenProvider.notifier).set(token);
       context.go('/today');
     } on DioException catch (e) {
       setState(

@@ -20,9 +20,9 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [
-        tokenProvider.overrideWith((ref) => token),
-        serverBaseProvider.overrideWith((ref) => base),
-        themeModeProvider.overrideWith((ref) => theme),
+        tokenProvider.overrideWith(() => AuthToken(token)),
+        serverBaseProvider.overrideWith(() => ServerBase(base)),
+        themeModeProvider.overrideWith(() => AppTheme(theme)),
       ],
       child: const HelioApp(),
     ),
