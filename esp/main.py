@@ -42,6 +42,7 @@ def build_cfg():
         "BUFFER_FILE": config.BUFFER_FILE, "BUFFER_MAX": config.BUFFER_MAX,
         "POLL_SEC": config.POLL_SEC, "MAX_FAIL": config.MAX_FAIL_BEFORE_RESET, "NTP": config.NTP,
         "NIGHT_SEC": getattr(config, "NIGHT_SEC", 900),
+        "RETRY_SEC": getattr(config, "RETRY_SEC", 60),
     }
 
 
@@ -63,20 +64,21 @@ def do_read():
             return "ok", s
         except Exception as e:  # noqa: BLE001
             log("[read] err", repr(e))
-            return "error", e
+            return "transient", e
         finally:
             net.disconnect()
     present = net.scan_present(CFG["INV_SSID"])
-    if present is False or present is None:
+    if present is False:
         log("[read] AP absent -> inverter asleep")
         return "asleep", None
-    log("[read] AP present but join failed")
-    return "error", "join-fail"
+    # AP present but join failed, or scan unreliable -> transient (retry soon)
+    log("[read] AP join failed (transient), present=", present)
+    return "transient", "join-fail"
 
 
 def _heartbeat(status, data):
     d = data if isinstance(data, dict) else {}
-    reason = "asleep" if status == "asleep" else ("error" if status == "error" else None)
+    reason = "asleep" if status == "asleep" else ("transient" if status == "transient" else None)
     online = status == "ok" and bool(d.get("inverter_ok"))
     return {
         "scraper_id": CFG["SCRAPER_ID"], "label": CFG["SCRAPER_LABEL"],
@@ -134,7 +136,7 @@ def main():
     log("[boot] Helio ESP ->", CFG["INGEST_URL"], "restarts", RESTARTS)
     while True:
         t0 = time.time()
-        status = "error"
+        status = "transient"
         try:
             status, data = do_read()
             if status == "ok" and isinstance(data, dict) and data.get("watts") is not None:
@@ -153,7 +155,7 @@ def main():
         if fails >= CFG["MAX_FAIL"] and reset:
             log("[watchdog] reset after", fails, "fails")
             reset()
-        wait = CFG["NIGHT_SEC"] if status == "asleep" else CFG["POLL_SEC"]
+        wait = CFG["NIGHT_SEC"] if status == "asleep" else (CFG["RETRY_SEC"] if status == "transient" else CFG["POLL_SEC"])
         try:
             time.sleep(max(5, wait - (time.time() - t0)))
         except Exception:  # noqa: BLE001

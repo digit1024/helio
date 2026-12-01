@@ -23,7 +23,8 @@ INGEST_TOKEN = "same-value-as-.env-INGEST_TOKEN"
 
 # --- Timing ---
 POLL_SEC = 300                  # fixed interval, 24/7
-NIGHT_SEC = 900                 # backoff when inverter AP is absent (asleep)
+NIGHT_SEC = 900                 # backoff when the inverter AP is genuinely absent
+RETRY_SEC = 60                  # quick retry on transient join/read failures
 CONNECT_TIMEOUT = 20            # per Wi-Fi join
 REQ_TIMEOUT = 8                 # socket timeout
 NTP = True                      # resync clock while on the LAN (has internet)
@@ -31,5 +32,5 @@ NTP = True                      # resync clock while on the LAN (has internet)
 # --- Buffer / resilience ---
 BUFFER_FILE = "pending.jsonl"
 BUFFER_MAX = 2000               # cap queued readings (evict oldest)
-MAX_FAIL_BEFORE_RESET = 10      # consecutive hard errors -> machine.reset()
+MAX_FAIL_BEFORE_RESET = 30      # consecutive hard errors -> machine.reset()
 LOG = True
