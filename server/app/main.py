@@ -9,6 +9,10 @@ from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.gzip import GZipMiddleware
 
+from .config import get_settings
+from .db import init_db
+from .routers import auth, data, ingest
+
 
 def _cache_control(path: str) -> str | None:
     if path.startswith("/api") or path == "/healthz":
@@ -42,10 +46,6 @@ class CacheHeadersMiddleware:
             await send(message)
 
         await self.app(scope, receive, send_wrapper)
-
-from .config import get_settings
-from .db import init_db
-from .routers import auth, data, ingest
 
 
 @asynccontextmanager
