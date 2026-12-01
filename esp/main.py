@@ -107,7 +107,7 @@ def _heartbeat(status, data):
         "logger_time": d.get("logger_time"), "sn": d.get("sn"),
         "rssi": net.rssi(), "free_heap": gc.mem_free(),
         "uptime_s": time.ticks_diff(time.ticks_ms(), _BOOT) // 1000,
-        "restarts": RESTARTS, "reason": reason,
+        "restarts": RESTARTS, "reason": reason, "cause": wdt.cause_name(),
     }
 
 

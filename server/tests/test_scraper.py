@@ -3,7 +3,7 @@ H = {"X-Ingest-Token": "test-token"}
 
 def _hb(client, **kw):
     base = {"scraper_id": "ESPscrapper", "inverter_online": False, "reason": "asleep",
-            "rssi": -55, "free_heap": 42000, "uptime_s": 120, "restarts": 0}
+            "rssi": -55, "free_heap": 42000, "uptime_s": 120, "restarts": 0, "cause": "PWRON_RESET"}
     base.update(kw)
     return client.post("/api/v1/scraper/heartbeat", json=base, headers=H)
 
@@ -34,6 +34,7 @@ def test_live_state_and_scrapers(client, auth):
     items = client.get("/api/v1/scrapers", headers=auth).json()["items"]
     assert items[0]["scraper_id"] == "ESPscrapper"
     assert items[0]["rssi"] == -55 and items[0]["online"] is True
+    assert items[0]["cause"] == "PWRON_RESET"
 
 
 def test_degraded_state(client, auth):

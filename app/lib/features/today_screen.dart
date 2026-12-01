@@ -421,7 +421,7 @@ class _HealthCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Last heartbeat: ${_ago(s.secondsSinceHeartbeat)}  ·  reason: ${s.reason ?? "reading"}',
+                            'Last heartbeat: ${_ago(s.secondsSinceHeartbeat)}  ·  reason: ${s.reason ?? "reading"}  ·  reboot: ${s.cause ?? "—"}',
                             style: HelioText.ui(
                               size: 12,
                               color: HelioColors.textTertiary,

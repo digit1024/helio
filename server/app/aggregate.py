@@ -118,16 +118,16 @@ def heartbeat(conn, data, settings, now=None):
     first = row["first_seen"] if row else seen
     conn.execute(
         "INSERT INTO scrapers (scraper_id, label, sn, first_seen, last_seen_at, last_inverter_online,"
-        " last_watts, last_energy, last_logger_time, last_rssi, last_heap, last_uptime, last_restarts, last_reason)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+        " last_watts, last_energy, last_logger_time, last_rssi, last_heap, last_uptime, last_restarts, last_reason, last_cause)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
         " ON CONFLICT(scraper_id) DO UPDATE SET label=excluded.label, sn=excluded.sn, last_seen_at=excluded.last_seen_at,"
         " last_inverter_online=excluded.last_inverter_online, last_watts=excluded.last_watts,"
         " last_energy=excluded.last_energy, last_logger_time=excluded.last_logger_time, last_rssi=excluded.last_rssi,"
         " last_heap=excluded.last_heap, last_uptime=excluded.last_uptime, last_restarts=excluded.last_restarts,"
-        " last_reason=excluded.last_reason",
+        " last_reason=excluded.last_reason, last_cause=excluded.last_cause",
         (data.scraper_id, data.label, data.sn, first, seen, 1 if data.inverter_online else 0,
          data.watts, data.today_kwh, data.logger_time, data.rssi, data.free_heap, data.uptime_s,
-         data.restarts, data.reason),
+         data.restarts, data.reason, data.cause),
     )
     conn.commit()
     return {"scraper_id": data.scraper_id, "last_seen_at": seen}
@@ -350,6 +350,7 @@ def get_scrapers(conn, settings: Settings):
             "inverter_online": bool(sc["last_inverter_online"]), "last_watts": sc["last_watts"],
             "last_energy": sc["last_energy"], "rssi": sc["last_rssi"], "free_heap": sc["last_heap"],
             "uptime_s": sc["last_uptime"], "restarts": sc["last_restarts"], "reason": sc["last_reason"],
+            "cause": sc["last_cause"],
         })
     return out
 

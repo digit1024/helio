@@ -30,6 +30,7 @@ class HeartbeatIn(BaseModel):
     uptime_s: Optional[int] = None
     restarts: Optional[int] = None
     reason: Optional[str] = None
+    cause: Optional[str] = None
 
 
 class TokenOut(BaseModel):

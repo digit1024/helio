@@ -34,9 +34,14 @@ CREATE TABLE IF NOT EXISTS scrapers (
     last_heap INTEGER,
     last_uptime INTEGER,
     last_restarts INTEGER,
-    last_reason TEXT
+    last_reason TEXT,
+    last_cause TEXT
 );
 """
+
+MIGRATIONS = [
+    "ALTER TABLE scrapers ADD COLUMN last_cause TEXT",
+]
 
 
 def get_conn() -> sqlite3.Connection:
@@ -52,6 +57,11 @@ def init_db() -> None:
     conn = get_conn()
     try:
         conn.executescript(SCHEMA)
+        for m in MIGRATIONS:
+            try:
+                conn.execute(m)
+            except sqlite3.OperationalError:
+                pass  # column already present
         conn.commit()
     finally:
         conn.close()

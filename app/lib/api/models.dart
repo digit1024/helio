@@ -56,6 +56,7 @@ class Scraper {
   final int? uptimeS;
   final int? restarts;
   final String? reason;
+  final String? cause;
   Scraper.fromJson(Map<String, dynamic> j)
     : id = j['scraper_id'] ?? '',
       label = j['label'],
@@ -69,7 +70,8 @@ class Scraper {
       freeHeap = (j['free_heap'] as num?)?.toInt(),
       uptimeS = (j['uptime_s'] as num?)?.toInt(),
       restarts = (j['restarts'] as num?)?.toInt(),
-      reason = j['reason'];
+      reason = j['reason'],
+      cause = j['cause'];
 
   String get uptime {
     final s = uptimeS ?? 0;
