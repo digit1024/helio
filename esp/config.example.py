@@ -25,6 +25,7 @@ INGEST_TOKEN = "same-value-as-.env-INGEST_TOKEN"
 POLL_SEC = 300                  # fixed interval, 24/7
 NIGHT_SEC = 900                 # backoff when the inverter AP is genuinely absent
 RETRY_SEC = 60                  # quick retry on transient join/read failures
+WDT_DEADLINE_MS = 180000        # hard reset if the loop stalls this long (3 min)
 CONNECT_TIMEOUT = 20            # per Wi-Fi join
 REQ_TIMEOUT = 8                 # socket timeout
 NTP = True                      # resync clock while on the LAN (has internet)

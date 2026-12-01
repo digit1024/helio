@@ -6,6 +6,7 @@ import inverter
 import net
 import send
 import store
+import wdt
 
 try:
     from machine import reset
@@ -43,6 +44,7 @@ def build_cfg():
         "POLL_SEC": config.POLL_SEC, "MAX_FAIL": config.MAX_FAIL_BEFORE_RESET, "NTP": config.NTP,
         "NIGHT_SEC": getattr(config, "NIGHT_SEC", 900),
         "RETRY_SEC": getattr(config, "RETRY_SEC", 60),
+        "WDT_MS": getattr(config, "WDT_DEADLINE_MS", 180000),
     }
 
 
@@ -54,9 +56,27 @@ def log(*a):
         print(*a)
 
 
+def _sleep_feed(seconds):
+    """Sleep in short slices, feeding the watchdog between them, so a long
+    intentional sleep (e.g. night backoff) never trips the watchdog, while a
+    genuine hang (no feeding) still does."""
+    remaining = int(seconds)
+    while remaining > 0:
+        wdt.feed()
+        step = min(30, remaining)
+        try:
+            time.sleep(step)
+        except Exception:  # noqa: BLE001
+            pass
+        remaining -= step
+    wdt.feed()
+
+
 def do_read():
-    """Return (status, data) where status is 'ok' | 'asleep' | 'error'."""
+    """Return (status, data) where status is 'ok' | 'asleep' | 'transient'."""
+    wdt.feed()
     ip = net.connect(CFG["INV_SSID"], CFG["INV_PASS"], CFG["CONNECT_TIMEOUT"])
+    wdt.feed()
     if ip:
         try:
             s = inverter.read_sample(CFG)
@@ -68,6 +88,7 @@ def do_read():
         finally:
             net.disconnect()
     present = net.scan_present(CFG["INV_SSID"])
+    wdt.feed()
     if present is False:
         log("[read] AP absent -> inverter asleep")
         return "asleep", None
@@ -97,6 +118,7 @@ def do_send(status, data):
     if not net.connect(CFG["NET_SSID"], CFG["NET_PASS"], CFG["CONNECT_TIMEOUT"]):
         log("[send] LAN join failed (keeping buffer)")
         return False
+    wdt.feed()
     ok = True
     try:
         if CFG["NTP"]:
@@ -111,6 +133,7 @@ def do_send(status, data):
                 "inverter_ok": rec.get("inverter_ok"), "logger_time": rec.get("logger_time"),
             }
             code = send.post_json(host, port, path, CFG["INGEST_TOKEN"], payload, CFG["REQ_TIMEOUT"])
+            wdt.feed()
             if 200 <= code < 300:
                 delivered += 1
             else:
@@ -133,9 +156,11 @@ def do_send(status, data):
 def main():
     _load_restarts()
     fails = 0
-    log("[boot] Helio ESP ->", CFG["INGEST_URL"], "restarts", RESTARTS)
+    log("[boot] Helio ESP ->", CFG["INGEST_URL"], "restarts", RESTARTS, "cause", wdt.cause_name())
+    log("[boot] watchdog", "on" if wdt.start(CFG["WDT_MS"]) else "off", "deadline_ms", CFG["WDT_MS"])
     while True:
         t0 = time.time()
+        wdt.feed()
         status = "transient"
         try:
             status, data = do_read()
@@ -156,10 +181,7 @@ def main():
             log("[watchdog] reset after", fails, "fails")
             reset()
         wait = CFG["NIGHT_SEC"] if status == "asleep" else (CFG["RETRY_SEC"] if status == "transient" else CFG["POLL_SEC"])
-        try:
-            time.sleep(max(5, wait - (time.time() - t0)))
-        except Exception:  # noqa: BLE001
-            time.sleep(CFG["POLL_SEC"])
+        _sleep_feed(max(5, wait - (time.time() - t0)))
 
 
 if __name__ == "__main__":

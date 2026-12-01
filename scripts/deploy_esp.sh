@@ -12,7 +12,7 @@ if [ ! -f esp/config.py ]; then
   exit 1
 fi
 
-for f in config net inverter store send main; do
+for f in config net inverter store send wdt main; do
   run "fs cp esp/$f.py :$f.py"
   echo "pushed $f.py"
 done
