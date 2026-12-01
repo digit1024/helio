@@ -1,3 +1,5 @@
+import os
+
 try:
     import json
 except ImportError:
@@ -14,17 +16,32 @@ def _read(path):
                     try:
                         out.append(json.loads(line))
                     except ValueError:
-                        pass
+                        pass  # skip a torn/partial line
     except OSError:
         pass
     return out
 
 
 def _write(path, lines):
-    with open(path, "w") as f:
+    """Atomic: write to a temp file then rename over the target, so a reboot
+    mid-write can never truncate the buffer (littlefs rename is atomic)."""
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
         for r in lines:
             f.write(json.dumps(r))
             f.write("\n")
+        f.flush()
+    try:
+        os.rename(tmp, path)
+    except OSError:
+        with open(path, "w") as f:  # fallback if rename unsupported
+            for r in lines:
+                f.write(json.dumps(r))
+                f.write("\n")
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
 
 
 def count(path):

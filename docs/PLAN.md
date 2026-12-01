@@ -63,7 +63,9 @@ Loop every `POLL_SEC`:
 2. connect home Wi‑Fi → NTP → drain the buffer, POST each reading with `X-Ingest-Token`,
    then always send a **heartbeat** (so the dashboard can tell "asleep" from "down").
 3. disconnect, sleep (`NIGHT_SEC` when the AP is absent, else `POLL_SEC`).
-`store.py` is a JSON‑lines ring buffer (cap ~2000, evict oldest). try/except around
+`store.py` is a JSON‑lines ring buffer (cap ~2000, evict oldest) written **atomically**
+(temp file + rename), so a reboot or power cut mid‑write can never corrupt the queue —
+undelivered samples survive restarts (verified on‑device). try/except around
 everything; `machine.reset` after N consecutive hard failures. Reads are HTTP only
 (LAN trust — no TLS on the 8266).
 

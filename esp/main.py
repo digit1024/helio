@@ -134,22 +134,37 @@ def main():
     log("[boot] Helio ESP ->", CFG["INGEST_URL"], "restarts", RESTARTS)
     while True:
         t0 = time.time()
-        status, data = do_read()
-        if status == "ok" and isinstance(data, dict) and data.get("watts") is not None:
-            store.enqueue(CFG["BUFFER_FILE"], data, CFG["BUFFER_MAX"])
-            fails = 0
-        elif status == "asleep":
-            fails = 0
-        else:
+        status = "error"
+        try:
+            status, data = do_read()
+            if status == "ok" and isinstance(data, dict) and data.get("watts") is not None:
+                store.enqueue(CFG["BUFFER_FILE"], data, CFG["BUFFER_MAX"])
+                fails = 0
+            elif status == "asleep":
+                fails = 0
+            else:
+                fails += 1
+            do_send(status, data)
+            log("[status]", status, "buffered", store.count(CFG["BUFFER_FILE"]), "fails", fails)
+        except Exception as e:  # noqa: BLE001  - never let an error escape to the REPL
             fails += 1
-        do_send(status, data)
-        log("[status]", status, "buffered", store.count(CFG["BUFFER_FILE"]), "fails", fails)
+            log("[cycle-error]", repr(e))
+        gc.collect()
         if fails >= CFG["MAX_FAIL"] and reset:
-            log("[watchdog] reset")
+            log("[watchdog] reset after", fails, "fails")
             reset()
         wait = CFG["NIGHT_SEC"] if status == "asleep" else CFG["POLL_SEC"]
-        time.sleep(max(5, wait - (time.time() - t0)))
+        try:
+            time.sleep(max(5, wait - (time.time() - t0)))
+        except Exception:  # noqa: BLE001
+            time.sleep(CFG["POLL_SEC"])
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:  # noqa: BLE001
+        print("[fatal]", repr(e))
+        if reset:
+            reset()
+
