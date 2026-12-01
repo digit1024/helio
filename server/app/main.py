@@ -5,7 +5,42 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+
+def _cache_control(path: str) -> str | None:
+    if path.startswith("/api") or path == "/healthz":
+        return "no-store"
+    if path in ("/", "/index.html") or path.endswith(".html"):
+        return "no-store"
+    if path.endswith(".js"):
+        return "no-cache, must-revalidate"
+    if path.startswith("/assets") or path.startswith("/canvaskit"):
+        return "public, max-age=3600"
+    return None
+
+
+class CacheHeadersMiddleware:
+    """Pure-ASGI: injects Cache-Control on response start without buffering the
+    body, so streaming FileResponses aren't truncated (BaseHTTPMiddleware does)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        cc = _cache_control(scope.get("path", ""))
+
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start" and cc:
+                headers = MutableHeaders(scope=message)
+                headers.setdefault("Cache-Control", cc)
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
 
 from .config import get_settings
 from .db import init_db
@@ -25,20 +60,7 @@ def create_app() -> FastAPI:
         CORSMiddleware, allow_origins=["*"], allow_methods=["*"],
         allow_headers=["*"], allow_credentials=True,
     )
-
-    @app.middleware("http")
-    async def cache_headers(request, call_next):
-        resp = await call_next(request)
-        p = request.url.path
-        if p.startswith("/api") or p == "/healthz":
-            resp.headers["Cache-Control"] = "no-store"
-        elif p in ("/", "/index.html") or p.endswith(".html"):
-            resp.headers["Cache-Control"] = "no-store"
-        elif p.endswith(".js"):
-            resp.headers["Cache-Control"] = "no-cache, must-revalidate"
-        elif p.startswith("/assets") or p.startswith("/canvaskit"):
-            resp.headers.setdefault("Cache-Control", "public, max-age=3600")
-        return resp
+    app.add_middleware(CacheHeadersMiddleware)
 
     app.include_router(auth.router, prefix="/api/v1", tags=["auth"])
     app.include_router(ingest.router, prefix="/api/v1", tags=["ingest"])

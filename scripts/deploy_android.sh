@@ -9,12 +9,13 @@ export PATH="$HOME/develop/flutter/bin:$PATH:$HOME/Android/Sdk/platform-tools:$P
 
 APK="app/build/app/outputs/flutter-apk/app-release.apk"
 PKG="dev.helio"
+HELIO_SERVER="${HELIO_SERVER:-http://helio.local:8081}"
 FORCE_BUILD="${1:-}"
 
 # 1) build
 if [ "$FORCE_BUILD" = "--build" ] || [ ! -f "$APK" ]; then
-  echo "==> flutter build apk --release"
-  ( cd app && flutter build apk --release )
+  echo "==> flutter build apk --release (HELIO_SERVER=$HELIO_SERVER)"
+  ( cd app && flutter build apk --release --dart-define=HELIO_SERVER="$HELIO_SERVER" )
 else
   echo "==> using existing $APK"
 fi
