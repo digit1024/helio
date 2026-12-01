@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.gzip import GZipMiddleware
 
 
 def _cache_control(path: str) -> str | None:
@@ -60,6 +61,7 @@ def create_app() -> FastAPI:
         CORSMiddleware, allow_origins=["*"], allow_methods=["*"],
         allow_headers=["*"], allow_credentials=True,
     )
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.add_middleware(CacheHeadersMiddleware)
 
     app.include_router(auth.router, prefix="/api/v1", tags=["auth"])
