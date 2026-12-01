@@ -7,6 +7,7 @@ import '../state/providers.dart';
 import '../theme.dart';
 import '../widgets/charts.dart';
 import '../widgets/common.dart';
+import '../widgets/date_navigator.dart';
 
 class InsightsScreen extends ConsumerStatefulWidget {
   const InsightsScreen({super.key});
@@ -15,16 +16,14 @@ class InsightsScreen extends ConsumerStatefulWidget {
 }
 
 class _InsightsScreenState extends ConsumerState<InsightsScreen> {
-  int _seg = 1; // default Month
+  int _seg = 1; // Month
+  final DateTime _now = DateTime.now();
+  late DateTime _day = DateTime(_now.year, _now.month, _now.day);
+  late DateTime _month = DateTime(_now.year, _now.month, 1);
+  late int _year = _now.year;
 
   @override
   Widget build(BuildContext context) {
-    final todayDate =
-        ref.watch(statusProvider).asData?.value.date ??
-        DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final ym = todayDate.substring(0, 7);
-    final year = int.tryParse(ym.substring(0, 4)) ?? DateTime.now().year;
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
@@ -47,12 +46,38 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                   showSelectedIcon: false,
                   onSelectionChanged: (s) => setState(() => _seg = s.first),
                 ),
+                const SizedBox(height: 14),
+                if (_seg != 3)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: switch (_seg) {
+                      0 => DateNavigator(
+                        scope: DateScope.day,
+                        value: _day,
+                        onChanged: (d) => setState(
+                          () => _day = DateTime(d.year, d.month, d.day),
+                        ),
+                      ),
+                      2 => DateNavigator(
+                        scope: DateScope.year,
+                        value: DateTime(_year, 1, 1),
+                        onChanged: (d) => setState(() => _year = d.year),
+                      ),
+                      _ => DateNavigator(
+                        scope: DateScope.month,
+                        value: _month,
+                        onChanged: (d) => setState(
+                          () => _month = DateTime(d.year, d.month, 1),
+                        ),
+                      ),
+                    },
+                  ),
                 const SizedBox(height: 16),
                 switch (_seg) {
-                  0 => _DayTab(date: todayDate),
-                  2 => _YearTab(year: year),
-                  3 => const _AllTab(),
-                  _ => _MonthTab(month: ym),
+                  0 => _DayBody(date: DateFormat('yyyy-MM-dd').format(_day)),
+                  2 => _YearBody(year: _year),
+                  3 => const _AllBody(),
+                  _ => _MonthBody(month: DateFormat('yyyy-MM').format(_month)),
                 },
               ],
             ),
@@ -63,14 +88,14 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
   }
 }
 
-class _DayTab extends ConsumerWidget {
+class _DayBody extends ConsumerWidget {
   final String date;
-  const _DayTab({required this.date});
+  const _DayBody({required this.date});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final a = ref.watch(dayProvider(date));
     return a.when(
-      loading: () => const ShimmerBox(height: 300),
+      loading: () => const ShimmerBox(height: 320),
       error: (e, _) => AppCard(
         child: ErrorView(
           error: e,
@@ -78,19 +103,19 @@ class _DayTab extends ConsumerWidget {
         ),
       ),
       data: (d) {
-        final spots = d.series.map((p) {
-          final hm = p.t.split(':');
-          final x =
-              ((int.tryParse(hm[0]) ?? 0) +
-                      (hm.length > 1 ? int.tryParse(hm[1])! / 60 : 0))
-                  .toDouble();
-          return FlSpot(x, p.powerW.toDouble());
-        }).toList();
-        if (spots.isEmpty) {
-          for (var h = 0; h < 24; h++) {
-            spots.add(FlSpot(h.toDouble(), d.hourly[h].toDouble()));
-          }
-        }
+        final spots = d.series.isEmpty
+            ? [
+                for (var h = 0; h < 24; h++)
+                  FlSpot(h.toDouble(), d.hourly[h].toDouble()),
+              ]
+            : d.series.map((p) {
+                final hm = p.t.split(':');
+                return FlSpot(
+                  ((int.tryParse(hm[0]) ?? 0) + (int.tryParse(hm[1])! / 60))
+                      .toDouble(),
+                  p.powerW.toDouble(),
+                );
+              }).toList();
         final maxY = spots.fold<double>(0, (m, s) => s.y > m ? s.y : m);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -125,14 +150,14 @@ class _DayTab extends ConsumerWidget {
   }
 }
 
-class _MonthTab extends ConsumerWidget {
+class _MonthBody extends ConsumerWidget {
   final String month;
-  const _MonthTab({required this.month});
+  const _MonthBody({required this.month});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final a = ref.watch(monthProvider(month));
     return a.when(
-      loading: () => const ShimmerBox(height: 300),
+      loading: () => const ShimmerBox(height: 320),
       error: (e, _) => AppCard(
         child: ErrorView(
           error: e,
@@ -155,7 +180,7 @@ class _MonthTab extends ConsumerWidget {
               big: '${d.energyKwh.toStringAsFixed(1)} kWh',
               sub: _monthLabel(month),
               right: [
-                _kv('Daily avg', '${d.avgDailyKwh.toStringAsFixed(1)}'),
+                _kv('Daily avg', d.avgDailyKwh.toStringAsFixed(1)),
                 _kv('Best', d.bestKwh.toStringAsFixed(1)),
               ],
             ),
@@ -180,15 +205,15 @@ class _MonthTab extends ConsumerWidget {
   }
 }
 
-class _YearTab extends ConsumerWidget {
+class _YearBody extends ConsumerWidget {
   final int year;
-  const _YearTab({required this.year});
+  const _YearBody({required this.year});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final a = ref.watch(yearProvider(year));
     const mn = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
     return a.when(
-      loading: () => const ShimmerBox(height: 300),
+      loading: () => const ShimmerBox(height: 320),
       error: (e, _) => AppCard(
         child: ErrorView(
           error: e,
@@ -227,8 +252,8 @@ class _YearTab extends ConsumerWidget {
   }
 }
 
-class _AllTab extends ConsumerWidget {
-  const _AllTab();
+class _AllBody extends ConsumerWidget {
+  const _AllBody();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final a = ref.watch(summaryProvider);

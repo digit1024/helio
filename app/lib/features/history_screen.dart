@@ -6,15 +6,21 @@ import 'package:intl/intl.dart';
 import '../state/providers.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/date_navigator.dart';
 
-class HistoryScreen extends ConsumerWidget {
+class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final today =
-        ref.watch(statusProvider).asData?.value.date ??
-        DateFormat('yyyy-MM-dd').format(DateTime.now());
-    final ym = today.substring(0, 7);
+  ConsumerState<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends ConsumerState<HistoryScreen> {
+  final DateTime _now = DateTime.now();
+  late DateTime _month = DateTime(_now.year, _now.month, 1);
+
+  @override
+  Widget build(BuildContext context) {
+    final ym = DateFormat('yyyy-MM').format(_month);
     final a = ref.watch(monthProvider(ym));
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -26,12 +32,14 @@ class HistoryScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text('History', style: HelioText.display(size: 26)),
-                const SizedBox(height: 4),
-                Text(
-                  _monthLabel(ym),
-                  style: HelioText.ui(
-                    size: 14,
-                    color: HelioColors.textSecondary,
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: DateNavigator(
+                    scope: DateScope.month,
+                    value: _month,
+                    onChanged: (d) =>
+                        setState(() => _month = DateTime(d.year, d.month, 1)),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -55,11 +63,34 @@ class HistoryScreen extends ConsumerWidget {
                     final days = d.days.reversed.toList();
                     if (days.isEmpty) {
                       return const AppCard(
-                        child: Text('No data for this month yet.'),
+                        child: Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Text('No data for this month yet.'),
+                        ),
                       );
                     }
                     return Column(
                       children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '${_monthLabel(ym)} · ${d.days.length} days',
+                              style: HelioText.ui(
+                                size: 13,
+                                color: HelioColors.textSecondary,
+                              ),
+                            ),
+                            Text(
+                              '${d.energyKwh.toStringAsFixed(1)} kWh',
+                              style: HelioText.ui(
+                                size: 15,
+                                weight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
                         for (final day in days)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
@@ -83,28 +114,6 @@ class HistoryScreen extends ConsumerWidget {
       ],
     );
   }
-}
-
-String _monthLabel(String ym) {
-  final parts = ym.split('-');
-  if (parts.length != 2) return ym;
-  const names = [
-    '',
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-  final m = int.tryParse(parts[1]);
-  return m == null ? ym : '${names[m]} ${parts[0]}';
 }
 
 class _HistoryRow extends StatelessWidget {
@@ -169,7 +178,12 @@ class _HistoryRow extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                '${energy.toStringAsFixed(1)}',
+                peak > 0 ? '${(peak / 1000).toStringAsFixed(1)} kW' : '',
+                style: HelioText.ui(size: 12, color: HelioColors.textTertiary),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                energy.toStringAsFixed(1),
                 style: HelioText.ui(size: 18, weight: FontWeight.w700),
               ),
               Text(
@@ -182,4 +196,26 @@ class _HistoryRow extends StatelessWidget {
       ),
     );
   }
+}
+
+String _monthLabel(String ym) {
+  final parts = ym.split('-');
+  if (parts.length != 2) return ym;
+  const names = [
+    '',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  final m = int.tryParse(parts[1]);
+  return m == null ? ym : names[m];
 }
